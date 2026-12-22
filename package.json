@@ -1,0 +1,25 @@
+{
+  "name": "3d-tennis",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5199 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4199 --strictPort",
+    "test": "node --test tests/*.test.js",
+    "smoke": "node tests/versus.js && node tests/play.js",
+    "multiplayer:test": "node tests/multiplayer.js",
+    "perf": "node tests/performance.js",
+    "engine:local": "npm install --no-save @nbonamy/3d@file:../3d"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/barlow": "^5.3.1",
+    "@nbonamy/3d": "git+https://github.com/nbonamy/3d.git#14e14fc10b7ba93fee6ff4031df88bb6f9faf3b6",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0",
+    "vite": "^8.4.2"
+  }
+}
