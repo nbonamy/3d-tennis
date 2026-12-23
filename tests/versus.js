@@ -191,7 +191,9 @@ async function match(label, { width, height }, touch = false, shared = false) {
       assert.ok(f.power > 91)
       await press('Enter')
     }
-    await until(f => f.ball[1] > 2.45)
+    // The engine skips unchanged transforms. The first ball update can
+    // arrive after play starts, when the server starts to move.
+    await until(f => f.ball?.[1] > 2.45)
     await snap('toss')
     await until(f => f.contacts === 1, 1500, 20)
     assert.ok(f.ball[1] > 2.45)
