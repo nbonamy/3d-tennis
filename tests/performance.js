@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { webkit } from 'playwright'
 import { launch } from './browser.js'
+import { stubAnalytics } from './analytics.js'
 
 // Use the browser's real display clock and listen to the game's mixer.
 // Count a frame when the engine uploads its skin palette during play.
@@ -46,6 +47,7 @@ const browser = process.env.WEBKIT ? await webkit.launch() : await launch()
 const errors = []
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })
+  await stubAnalytics(page)
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', e => { if (e.type() === 'error') errors.push(e.text().slice(-320)) })
   page.setDefaultTimeout(11000)

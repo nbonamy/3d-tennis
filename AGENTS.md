@@ -13,4 +13,6 @@ With the preview running, use these browser checks.
 - `npm run perf` measures live game frames and audio. Set `WEBKIT=1` for an installed Playwright WebKit.
 - `GAME_URL` selects a different running build. `CAPTURES` selects a different screenshot folder. Add `?basic` to the URL to exercise the lightweight renderer.
 
+Vite proxies `/api/analytics.js` and `/api/analytics` to the optional local games server on `127.0.0.1:8787`. Play works without it. Browser tests intercept both routes. The smoke and multiplayer checks verify one attempt per playing screen for each match or practice session. Retries start a new attempt. Pauses and reconnects keep the current one.
+
 For private rooms, use Node.js 24+ with the sibling ../3d-games-server checkout and its dependencies present. Vite loads its room library and browser client for loopback play. Each process has separate in-memory rooms scoped to `rally-bay`, so use the same local URL in both windows. The built client expects the same-origin `/api/multiplayer.js` and `/api/realtime` contract. The local adapter stays out of the bundle.

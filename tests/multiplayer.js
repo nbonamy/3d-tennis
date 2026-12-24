@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { checkStrings, inspect, launch } from './browser.js'
+import { checkAnalytics, stubAnalytics } from './analytics.js'
 
 const base = process.env.GAME_URL || 'http://127.0.0.1:4199/'
 const out = process.env.CAPTURES || '.check/rooms'
@@ -18,6 +19,7 @@ const waitForReturn = p => p.waitForFunction(() => {
 })
 async function windowSeat() {
   const page = await browser.newPage({ viewport: { width: 1130, height: 735 } })
+  await stubAnalytics(page)
   await inspect(page, 2, true)
   page.setDefaultTimeout(7500)
   page.on('pageerror', e => errors.push(e.message))
@@ -71,6 +73,7 @@ try {
   await guest.getByLabel('Join with a code').fill(code.toLowerCase())
   await click(guest, 'Join room')
   await host.waitForSelector('#playOnline:enabled')
+  for (const p of players) await checkAnalytics(p)
   await snap(host, 'connected')
   await click(host, 'Start match')
   await both('playing')
@@ -129,6 +132,10 @@ try {
   await click(guest, 'Main menu')
   await both('menu')
   await host.waitForSelector('#roomError')
+  for (const p of players) {
+    await checkAnalytics(p, { mode: 'online', multiplayer: true },
+      'start', 'pause', 'resume', 'pause', 'resume', 'start', 'pause', 'quit')
+  }
   console.log('Pause from either seat, reconnect with score, restart and departure passed.')
   assert.deepEqual(errors, [])
 } catch (e) {

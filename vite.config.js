@@ -9,6 +9,7 @@ const groups = [
 export default {
   base: './',
   plugins: [localRooms()],
+  server: { proxy: { '/api/analytics': 'http://127.0.0.1:8787' } },
   resolve: { dedupe: ['three'] },
   build: { rolldownOptions: { output: { codeSplitting: { groups } } } },
 }

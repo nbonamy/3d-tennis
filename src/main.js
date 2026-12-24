@@ -18,6 +18,16 @@ import { friends } from './friends.js'
 const get = id => document.getElementById(id)
 const body = document.body
 
+const analyticsUrl = '/api/analytics.js'
+const tracking = import(/* @vite-ignore */ analyticsUrl)
+  .then(({ analytics }) => analytics('rally-bay'))
+  .catch(() => null)
+
+// Queue transitions in order, even if the first match starts before the client loads.
+function track(action, ...args) {
+  tracking.then(client => client?.[action](...args)).catch(() => {})
+}
+
 async function start() {
   const canvas = get('scene')
   const engine = createEngine(canvas, { mode: new URLSearchParams(location.search).has('basic') ? 'basic' : 'auto' })
@@ -87,6 +97,7 @@ async function start() {
     } else if (type === 'point') {
       sound.play(end === seat || mode === 'shared' ? 'point' : 'miss')
     } else if (type === 'over') {
+      track('finish')
       change('finished')
       get('rematch').hidden = !!seat
       get('finished').showModal()
@@ -107,6 +118,7 @@ async function start() {
     for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
   }
   async function menu() {
+    if (body.dataset.state === 'playing' || body.dataset.state === 'paused') track('quit')
     closeDialogs()
     link?.leave()
     link = null
@@ -131,6 +143,8 @@ async function start() {
     if ((mode === 'practice') !== machine) await loadCourt(mode === 'practice')
     reset()
     change('playing')
+    // A new start also closes an unfinished attempt on retry.
+    track('start', { mode, multiplayer: mode === 'shared' || mode === 'online' })
   }
   function restart() {
     if (link) link.restart()
@@ -141,6 +155,7 @@ async function start() {
     // Pausing releases the controls. Keep the shot, bank its current power.
     for (const p of game.players ?? [game]) if (!p.computer) p.charging = false
     change('paused')
+    track('pause')
     get('totals').textContent = machine
       ? game.count ? game.landed + ' of ' + game.count + ' returns in' : 'Practice'
       : 'Riva  ' + game.score.join(' – ') + '  Costa'
@@ -152,6 +167,7 @@ async function start() {
     closeDialogs()
     if (!machine) game.held.fill(false)
     change('playing')
+    track('resume')
   }
   function askPause() {
     if (link) link.control('pause')

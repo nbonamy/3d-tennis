@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { checkStrings, input, inspect, joint, launch } from './browser.js'
+import { checkAnalytics, stubAnalytics } from './analytics.js'
 
 const url = process.env.GAME_URL || 'http://127.0.0.1:4199/'
 const out = process.env.CAPTURES || '.check/screens'
@@ -10,6 +11,7 @@ const errors = []
 
 async function keyboardNavigation() {
   const page = await browser.newPage({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' })
+  await stubAnalytics(page, { missing: true })
   page.on('pageerror', e => errors.push(e.message))
   const press = key => page.keyboard.press(key)
   async function focus(id, ...keys) {
@@ -52,6 +54,7 @@ async function keyboardNavigation() {
 
 async function netRally() {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } })
+  await stubAnalytics(page, { offline: true })
   page.on('pageerror', e => errors.push(e.message))
   await inspect(page, 2)
   const press = key => page.keyboard.press(key)
@@ -130,6 +133,7 @@ async function netRally() {
     }
     assert.ok(lob)
     assert.deepEqual(shots, ['Serve', 'Forehand', 'Backhand', 'Volley', 'Lob', 'Smash', 'Backhand', 'Volley'])
+    await checkAnalytics(page, { mode: 'shared', multiplayer: true }, 'start')
     console.log('Shared-keyboard rally', shots.join(' → '))
   } catch (e) {
     console.log('Net play', shots)
@@ -140,6 +144,9 @@ async function netRally() {
 
 async function match(label, { width, height }, touch = false, shared = false) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
+  // Hold the module through the first shared match, retry and exit.
+  const client = shared ? Promise.withResolvers() : null
+  await stubAnalytics(page, { ready: client?.promise })
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', e => { if (['error', 'warning'].includes(e.type())) errors.push(e.text()) })
   await inspect(page, 2)
@@ -167,7 +174,7 @@ async function match(label, { width, height }, touch = false, shared = false) {
     assert.ok(fn(f), JSON.stringify({ ...f, palette: undefined }))
   }
   try {
-    await page.goto(url)
+    await page.goto(url, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('#start')
     await tick()
     if (shared) {
@@ -311,6 +318,13 @@ async function match(label, { width, height }, touch = false, shared = false) {
     await click('Main menu')
     await tick()
     assert.equal(f.state, 'menu')
+    if (shared) {
+      client.resolve()
+      await checkAnalytics(page, { mode: 'shared', multiplayer: true }, 'start', 'start', 'pause', 'quit')
+    } else {
+      await checkAnalytics(page, { mode: 'computer', multiplayer: false },
+        'start', 'start', 'start', ...(touch ? [] : ['finish', 'start']), 'pause', 'quit')
+    }
     console.log(label, strikes.length, 'contacts on the moving strings, point, service change, reset and exit')
   } catch (e) {
     console.log(label, strikes, { ...f, palette: undefined })

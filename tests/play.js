@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { bed, checkStrings, input, inspect, joint, launch } from './browser.js'
+import { checkAnalytics, stubAnalytics } from './analytics.js'
 
 const url = new URL(process.env.GAME_URL || 'http://127.0.0.1:4199/')
 const output = process.env.CAPTURES || '.check/screens'
@@ -29,6 +30,7 @@ function checkBackhand(frame, twoHands) {
 
 async function play(label, width, height, touch, basic = false) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
+  await stubAnalytics(page)
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', e => { if (['error', 'warning'].includes(e.type())) errors.push(e.text()) })
   page.on('request', r => {
@@ -176,6 +178,8 @@ async function play(label, width, height, touch, basic = false) {
   await click('Main menu')
   await page.waitForSelector('body[data-state=menu]')
   assert.equal((await tick()).state, 'menu')
+  await checkAnalytics(page, { mode: 'practice', multiplayer: false },
+    'start', 'pause', 'resume', 'start', 'pause', 'quit')
   console.log(label, f.renderer, offsets.length, 'in, miss, pause, reset, menu. Offsets (% of string radius)', offsets)
   await page.close()
 }

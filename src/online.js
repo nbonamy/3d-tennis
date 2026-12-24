@@ -168,7 +168,9 @@ export function online(room, hooks) {
   room.addEventListener('reconnecting', roster)
   room.addEventListener('reconnected', () => {
     roster()
-    if (guest) receive(room.snapshot)
+    // The cached frame can predate the pause. For an active match the
+    // host publishes its current state when both players reconnect.
+    if (guest && !running) receive(room.snapshot)
   })
   room.addEventListener('close', () => {
     if (!left) hooks.lost('Room closed. Create or join another room to play again.')
